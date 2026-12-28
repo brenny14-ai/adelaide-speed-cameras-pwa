@@ -6,40 +6,270 @@
 <title>Adelaide Speed Cameras</title>
 <link rel="manifest" href="manifest.json">
 <style>
-body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0;padding:16px}
-h1{color:#38bdf8;margin:0 0 8px}
-.card{background:#1e293b;border-radius:12px;padding:16px;margin:8px 0}
-input,select{width:100%;padding:12px;border-radius:8px;border:none;background:#334155;color:#fff;margin:4px 0}
-button{background:#0ea5e9;color:#fff;border:none;padding:12px 20px;border-radius:8px;width:100%;font-weight:600}
-.road{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155}
-.badge{background:#22c55e;color:#000;padding:2px 8px;border-radius:4px;font-size:12px}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;padding:16px;line-height:1.4}
+h1{color:#38bdf8;margin:0 0 4px;font-size:1.5rem}
+.subtitle{color:#94a3b8;margin:0 0 16px;font-size:0.9rem}
+.card{background:#1e293b;border-radius:12px;padding:16px;margin:12px 0}
+input{width:100%;padding:12px;border-radius:8px;border:none;background:#334155;color:#fff;margin:0 0 8px;font-size:16px;box-sizing:border-box}
+button{background:#0ea5e9;color:#fff;border:none;padding:12px;border-radius:8px;width:100%;font-weight:600;font-size:16px}
+.road{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #334155}
+.road:last-child{border-bottom:none}
+.badge{background:#22c55e;color:#000;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600}
+.source{font-size:0.75rem;color:#64748b;margin-top:20px;text-align:center}
+.count{color:#38bdf8;font-weight:600}
 </style>
 </head>
 <body>
 <h1>Adelaide Speed Cameras</h1>
-<p>Live mobile & fixed camera locations</p>
+<p class="subtitle">Today’s mobile camera locations • Adelaide metro</p>
+
 <div class="card">
-<input id="suburb" placeholder="Filter by suburb or road...">
-<button onclick="loadCameras()">Refresh Now</button>
+  <input id="q" placeholder="Filter by suburb or road…" oninput="render()">
+  <button onclick="render()">Refresh list</button>
 </div>
+
 <div id="list"></div>
+<p class="source">Data sourced from SAPOL (police.sa.gov.au) under Creative Commons Attribution 4.0 Australia.<br>Locations may change without notice. Not affiliated with SA Police.<br>Last embedded: 28 Dec 2026</p>
+
 <script>
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-async function loadCameras(){
-  document.getElementById('list').innerHTML='<div class="card">Loading...</div>';
-  // Demo data - replace with live scrape in production
-  const data=[
-    {road:'South Road',suburb:'Mile End',type:'Mobile',time:'Today'},
-    {road:'North East Road',suburb:'Modbury',type:'Fixed',time:'Always'},
-    {road:'Main North Road',suburb:'Gepps Cross',type:'Mobile',time:'Today'},
-    {road:'Port Road',suburb:'Woodville',type:'Fixed',time:'Always'},
-    {road:'Marion Road',suburb:'Park Holme',type:'Mobile',time:'Today'}
-  ];
-  const q=document.getElementById('suburb').value.toLowerCase();
-  const filtered=data.filter(d=>d.road.toLowerCase().includes(q)||d.suburb.toLowerCase().includes(q));
-  document.getElementById('list').innerHTML=filtered.map(d=>`<div class="road"><div><strong>${d.road}</strong><br><small>${d.suburb}</small></div><span class="badge">${d.type}</span></div>`).join('');
+// Real SAPOL mobile camera locations for Monday 28 Dec 2026
+// Source: https://www.police.sa.gov.au/your-safety/road-safety/traffic-camera-locations/mobile-camera-container/mobile-camera-csv-monday
+const data = [
+  {road:"Adams Rd",suburb:"Trott Park"},
+  {road:"Addison Rd",suburb:"Pennington"},
+  {road:"Aldinga Beach Rd",suburb:"Aldinga Beach"},
+  {road:"Alexandrina Rd",suburb:"Currency Creek"},
+  {road:"Alexandrina Rd",suburb:"Finniss"},
+  {road:"Anderson Walk",suburb:"Smithfield"},
+  {road:"Angle Vale Rd",suburb:"Angle Vale"},
+  {road:"Arthur St",suburb:"Tranmere"},
+  {road:"Ashbourne Rd",suburb:"Strathalbyn"},
+  {road:"Ashley St",suburb:"Torrensville"},
+  {road:"Athol St",suburb:"Athol Park"},
+  {road:"Balmoral Rd",suburb:"Dernancourt"},
+  {road:"Balmoral Rd",suburb:"Cockatoo Valley"},
+  {road:"Barcelona Rd",suburb:"Noarlunga Downs"},
+  {road:"Barossa Valley Way",suburb:"Rowland Flat"},
+  {road:"Barossa Valley Way",suburb:"Tanunda"},
+  {road:"Barossa Valley Way",suburb:"Sandy Creek"},
+  {road:"Barossa Valley Way",suburb:"Lyndoch"},
+  {road:"Barossa Valley Way",suburb:"Nuriootpa"},
+  {road:"Barramundi Dr",suburb:"Hallett Cove"},
+  {road:"Battunga Rd",suburb:"Meadows"},
+  {road:"Belvidere Rd",suburb:"Nuriootpa"},
+  {road:"Berrima Rd",suburb:"Sheidow Park"},
+  {road:"Bickford St",suburb:"Richmond"},
+  {road:"Black Top Rd",suburb:"One Tree Hill"},
+  {road:"Bolivar Rd",suburb:"Paralowie"},
+  {road:"Brooker Tce",suburb:"Richmond"},
+  {road:"Bull Creek Rd",suburb:"Ashbourne"},
+  {road:"Burton Rd",suburb:"Paralowie"},
+  {road:"Cadell St",suburb:"Goolwa"},
+  {road:"Callington Rd",suburb:"Strathalbyn"},
+  {road:"Cavan Rd",suburb:"Dry Creek"},
+  {road:"Cavan Rd",suburb:"Gepps Cross"},
+  {road:"Chandlers Hill Rd",suburb:"Happy Valley"},
+  {road:"Charmaine Ave",suburb:"Para Vista"},
+  {road:"Cheltenham Pde",suburb:"Cheltenham"},
+  {road:"Chief St",suburb:"Brompton"},
+  {road:"Churchill Rd",suburb:"Kilburn"},
+  {road:"Commercial Rd",suburb:"Seaford Meadows"},
+  {road:"Commercial Rd",suburb:"Seaford"},
+  {road:"Coventry Rd",suburb:"Davoren Park"},
+  {road:"Crittenden Rd",suburb:"Smithfield Plains"},
+  {road:"Darley Rd",suburb:"Paradise"},
+  {road:"Davenport Tce",suburb:"Hilton"},
+  {road:"Dawkins Rd",suburb:"Two Wells"},
+  {road:"Days Rd",suburb:"Croydon Park"},
+  {road:"Dequetteville Tce",suburb:"Kent Town"},
+  {road:"Dyson Rd",suburb:"Christies Beach"},
+  {road:"East Pkwy",suburb:"Lightsview"},
+  {road:"East Tce",suburb:"Strathalbyn"},
+  {road:"Eastern Pde",suburb:"Gillman"},
+  {road:"Eden Valley Rd",suburb:"Angaston"},
+  {road:"Elizabeth Rd",suburb:"Christie Downs"},
+  {road:"Ernest Cres",suburb:"Happy Valley"},
+  {road:"Fairfield Rd",suburb:"Elizabeth Grove"},
+  {road:"Fenchurch St",suburb:"Goolwa"},
+  {road:"Fenden Rd",suburb:"Salisbury"},
+  {road:"Flagstaff Hill Rd",suburb:"Middleton"},
+  {road:"Forreston Rd",suburb:"Gumeracha"},
+  {road:"Fosters Rd",suburb:"Oakden"},
+  {road:"Frederick Rd",suburb:"Seaton"},
+  {road:"Fulham Park Dr",suburb:"Lockleys"},
+  {road:"Gartrell St",suburb:"Roseworthy"},
+  {road:"Gawler Rd",suburb:"Virginia"},
+  {road:"Gawler River Rd",suburb:"Gawler River"},
+  {road:"George St",suburb:"Thebarton"},
+  {road:"Gilbert St",suburb:"Lyndoch"},
+  {road:"Glynburn Rd",suburb:"Leabrook"},
+  {road:"Gomersal Rd",suburb:"Tanunda"},
+  {road:"Goolwa Rd",suburb:"Middleton"},
+  {road:"Goolwa Rd",suburb:"Currency Creek"},
+  {road:"Grand Blvd",suburb:"Seaford Rise"},
+  {road:"Grand Junction Rd",suburb:"Northgate"},
+  {road:"Grant Ave",suburb:"Rose Park"},
+  {road:"Grants Gully Rd",suburb:"Clarendon"},
+  {road:"Graves St",suburb:"Newton"},
+  {road:"Greenhill Rd",suburb:"Hazelwood Park"},
+  {road:"Greenhill Rd",suburb:"Balhannah"},
+  {road:"Griffiths Dr",suburb:"Moana"},
+  {road:"Gulf Pde",suburb:"Maslin Beach"},
+  {road:"Gulfview Rd",suburb:"Christies Beach"},
+  {road:"Hanson Rd",suburb:"Wingfield"},
+  {road:"Hanson St",suburb:"Freeling"},
+  {road:"Hardys Rd",suburb:"Torrensville"},
+  {road:"Hartley Rd",suburb:"Flinders Park"},
+  {road:"Henley Beach Rd",suburb:"Lockleys"},
+  {road:"Hewittson Rd",suburb:"Edinburgh North"},
+  {road:"High St",suburb:"Willunga"},
+  {road:"Holbrooks Rd",suburb:"Flinders Park"},
+  {road:"Hoods Rd",suburb:"Northfield"},
+  {road:"Horrocks Hwy",suburb:"Roseworthy"},
+  {road:"Inman Valley Rd",suburb:"Yankalilla"},
+  {road:"Inman Valley Rd",suburb:"Inman Valley"},
+  {road:"James St",suburb:"Campbelltown"},
+  {road:"Kalimna Rd",suburb:"Nuriootpa"},
+  {road:"Kings Rd",suburb:"Paralowie"},
+  {road:"Koonga Ave",suburb:"Rostrevor"},
+  {road:"Liberty Gr",suburb:"Woodville Gardens"},
+  {road:"Lipsett Tce",suburb:"Brooklyn Park"},
+  {road:"Lobethal Rd",suburb:"Lobethal"},
+  {road:"Lockwood Rd",suburb:"Erindale"},
+  {road:"London Rd",suburb:"Mile End South"},
+  {road:"Long Valley Rd",suburb:"Strathalbyn"},
+  {road:"Lonsdale Rd",suburb:"Hallett Cove"},
+  {road:"Lower Portrush Rd",suburb:"Marden"},
+  {road:"Lyndoch Valley Rd",suburb:"Lyndoch"},
+  {road:"Lyons Rd",suburb:"Holden Hill"},
+  {road:"Lyons Rd",suburb:"Dernancourt"},
+  {road:"Lyons Rd",suburb:"Windsor Gardens"},
+  {road:"Magill Rd",suburb:"Magill"},
+  {road:"Main North Rd",suburb:"Blakeview"},
+  {road:"Main North Rd",suburb:"Mawson Lakes"},
+  {road:"Main North Rd",suburb:"Blair Athol"},
+  {road:"Main North Rd",suburb:"Gepps Cross"},
+  {road:"Main Rd",suburb:"Willunga"},
+  {road:"Main South Rd",suburb:"Old Noarlunga"},
+  {road:"Main South Rd",suburb:"Myponga"},
+  {road:"Main South Rd",suburb:"Yankalilla"},
+  {road:"Majors Rd",suburb:"O'Halloran Hill"},
+  {road:"Manton St",suburb:"Hindmarsh"},
+  {road:"Marmion Ave",suburb:"Blair Athol"},
+  {road:"Martins Rd",suburb:"Parafield Gardens"},
+  {road:"Mawson Lakes Blvd",suburb:"Mawson Lakes"},
+  {road:"May Tce",suburb:"Lockleys"},
+  {road:"McIntyre Rd",suburb:"Salisbury East"},
+  {road:"McLaren Flat Rd",suburb:"Kangarilla"},
+  {road:"Montague Rd",suburb:"Para Vista"},
+  {road:"Montague Rd",suburb:"Cavan"},
+  {road:"Morialta Rd",suburb:"Woodforde"},
+  {road:"Mount Barker Rd",suburb:"Hahndorf"},
+  {road:"Mount Barker Rd",suburb:"Bridgewater"},
+  {road:"Mount Lofty Summit Rd",suburb:"Crafers"},
+  {road:"Murray St",suburb:"Nuriootpa"},
+  {road:"Murrays Hill Rd",suburb:"Flagstaff Hill"},
+  {road:"Nangkita Rd",suburb:"Nangkita"},
+  {road:"Ninth Ave",suburb:"Woodville North"},
+  {road:"North South Motorway",suburb:"Waterloo Corner"},
+  {road:"North South Motorway",suburb:"Bolivar"},
+  {road:"Oakridge Rd",suburb:"Aberfoyle Park"},
+  {road:"Ocean Blvd",suburb:"Seacliff Park"},
+  {road:"Old Kapunda Rd",suburb:"Nuriootpa"},
+  {road:"Old Port Wakefield Rd",suburb:"Two Wells"},
+  {road:"Olivedale St",suburb:"Birdwood"},
+  {road:"Onkaparinga Valley Rd",suburb:"Woodside"},
+  {road:"Onkaparinga Valley Rd",suburb:"Mount Torrens"},
+  {road:"Onkaparinga Valley Rd",suburb:"Charleston"},
+  {road:"Onkaparinga Valley Rd",suburb:"Verdun"},
+  {road:"Osmond Tce",suburb:"Norwood"},
+  {road:"Pauls Dr",suburb:"Valley View"},
+  {road:"Perry Barr Rd",suburb:"Hallett Cove"},
+  {road:"Philip Hwy",suburb:"Elizabeth South"},
+  {road:"Pitman Rd",suburb:"Windsor Gardens"},
+  {road:"Port Rd",suburb:"Cheltenham"},
+  {road:"Port Rd",suburb:"West Hindmarsh"},
+  {road:"Port River Exp",suburb:"Wingfield"},
+  {road:"Port Wakefield Rd",suburb:"Gepps Cross"},
+  {road:"Port Wakefield Rd",suburb:"Globe Derby Park"},
+  {road:"Port Wakefield Rd",suburb:"Waterloo Corner"},
+  {road:"Port Wakefield Rd",suburb:"Parafield Gardens"},
+  {road:"Port Wakefield Rd",suburb:"Bolivar"},
+  {road:"Port Wakefield Rd",suburb:"Two Wells"},
+  {road:"Press Rd",suburb:"Brooklyn Park"},
+  {road:"Range Rd",suburb:"Parawa"},
+  {road:"Regency Rd",suburb:"Happy Valley"},
+  {road:"Research Rd",suburb:"Pooraka"},
+  {road:"Reservoir Rd",suburb:"Modbury"},
+  {road:"Reynell Rd",suburb:"Happy Valley"},
+  {road:"River Rd",suburb:"Hahndorf"},
+  {road:"Robinson Rd",suburb:"Waterloo Corner"},
+  {road:"Roy Tce",suburb:"Christies Beach"},
+  {road:"Salisbury Hwy",suburb:"Salisbury Downs"},
+  {road:"Salisbury Hwy",suburb:"Parafield Gardens"},
+  {road:"Seaborough Rd",suburb:"Elizabeth Park"},
+  {road:"Seaview Rd",suburb:"McLaren Vale"},
+  {road:"Shakespeare Ave",suburb:"Tranmere"},
+  {road:"Shannon St",suburb:"Birdwood"},
+  {road:"Shepherdson Rd",suburb:"Parafield Gardens"},
+  {road:"South Para Rd",suburb:"Kersbrook"},
+  {road:"South Tce",suburb:"Pooraka"},
+  {road:"Southern Exp",suburb:"O'Halloran Hill"},
+  {road:"Stanbel Rd",suburb:"Salisbury Plain"},
+  {road:"Stradbroke Rd",suburb:"Rostrevor"},
+  {road:"Sturt Hwy",suburb:"Shea-Oak Log"},
+  {road:"Sturt Hwy",suburb:"Gawler Belt"},
+  {road:"Tapleys Hill Rd",suburb:"Fulham"},
+  {road:"Tarlee Rd",suburb:"Kapunda"},
+  {road:"Thiele Hwy",suburb:"Freeling"},
+  {road:"Tolmer Rd",suburb:"Elizabeth Park"},
+  {road:"Torrens Rd",suburb:"Pennington"},
+  {road:"Torrens Valley Rd",suburb:"Birdwood"},
+  {road:"Townsend St",suburb:"Mount Torrens"},
+  {road:"Trimmer Pde",suburb:"Woodville West"},
+  {road:"Trimmer Pde",suburb:"Seaton"},
+  {road:"Tusmore Ave",suburb:"Leabrook"},
+  {road:"Valetta Rd",suburb:"Kidman Park"},
+  {road:"Valetta Rd",suburb:"Fulham Gardens"},
+  {road:"Victor Harbor Rd",suburb:"Mount Compass"},
+  {road:"Victor Harbor Rd",suburb:"Mount Jagged"},
+  {road:"Ways Rd",suburb:"Manningham"},
+  {road:"West Ave",suburb:"Edinburgh"},
+  {road:"West Tce",suburb:"Strathalbyn"},
+  {road:"Womma Rd",suburb:"Edinburgh North"},
+  {road:"Wright Rd",suburb:"Walkley Heights"}
+];
+
+const unique = [];
+const seen = new Set();
+data.forEach(d => {
+  const key = (d.road + '|' + d.suburb).toLowerCase();
+  if (!seen.has(key)) {
+    seen.add(key);
+    unique.push(d);
+  }
+});
+
+function render() {
+  const q = (document.getElementById('q').value || '').toLowerCase().trim();
+  const filtered = unique.filter(d => 
+    d.road.toLowerCase().includes(q) || d.suburb.toLowerCase().includes(q)
+  );
+  const list = document.getElementById('list');
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="card">No matches</div>';
+    return;
+  }
+  list.innerHTML = `<div class="card"><div class="count">${filtered.length} locations</div>` +
+    filtered.map(d => 
+      `<div class="road"><div><strong>${d.road}</strong><br><small>${d.suburb}</small></div><span class="badge">Mobile</span></div>`
+    ).join('') + '</div>';
 }
-loadCameras();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+render();
 </script>
 </body>
 </html>

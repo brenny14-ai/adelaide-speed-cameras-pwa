@@ -1,1 +1,9 @@
-{"name":"Adelaide Speed Cameras","short_name":"SpeedCams","start_url":"/","display":"standalone","background_color":"#0f172a","theme_color":"#0ea5e9","icons":[{"src":"icon.png","sizes":"192x192","type":"image/png"}]}
+{
+  "name": "Adelaide Speed Cameras",
+  "short_name": "SpeedCams",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "icons": []
+}
