@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adelaide Speed Cameras</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0;padding:16px}
+h1{color:#38bdf8;margin:0 0 8px}
+.card{background:#1e293b;border-radius:12px;padding:16px;margin:8px 0}
+input,select{width:100%;padding:12px;border-radius:8px;border:none;background:#334155;color:#fff;margin:4px 0}
+button{background:#0ea5e9;color:#fff;border:none;padding:12px 20px;border-radius:8px;width:100%;font-weight:600}
+.road{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155}
+.badge{background:#22c55e;color:#000;padding:2px 8px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Adelaide Speed Cameras</h1>
+<p>Live mobile & fixed camera locations</p>
+<div class="card">
+<input id="suburb" placeholder="Filter by suburb or road...">
+<button onclick="loadCameras()">Refresh Now</button>
+</div>
+<div id="list"></div>
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+async function loadCameras(){
+  document.getElementById('list').innerHTML='<div class="card">Loading...</div>';
+  // Demo data - replace with live scrape in production
+  const data=[
+    {road:'South Road',suburb:'Mile End',type:'Mobile',time:'Today'},
+    {road:'North East Road',suburb:'Modbury',type:'Fixed',time:'Always'},
+    {road:'Main North Road',suburb:'Gepps Cross',type:'Mobile',time:'Today'},
+    {road:'Port Road',suburb:'Woodville',type:'Fixed',time:'Always'},
+    {road:'Marion Road',suburb:'Park Holme',type:'Mobile',time:'Today'}
+  ];
+  const q=document.getElementById('suburb').value.toLowerCase();
+  const filtered=data.filter(d=>d.road.toLowerCase().includes(q)||d.suburb.toLowerCase().includes(q));
+  document.getElementById('list').innerHTML=filtered.map(d=>`<div class="road"><div><strong>${d.road}</strong><br><small>${d.suburb}</small></div><span class="badge">${d.type}</span></div>`).join('');
+}
+loadCameras();
+</script>
+</body>
+</html>
